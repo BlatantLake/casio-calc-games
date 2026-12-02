@@ -10,6 +10,8 @@ Two tanks face each other across random hills. Aim, set your power, read the win
 |---|---|---|
 | `boom.py` | fx-CG100 calculator | Uses only the built-in `casioplot`, `math`, `random` (and `time` if present). Kept under 300 lines for the calculator. |
 | `boom_pc.py` | PC (Windows / Mac / Linux) | Needs only Python 3 with `tkinter`. |
+| `boom2.py` | fx-CG100 calculator | Two-player version (see below). |
+| `boom2_pc.py` | PC | Two-player version for PC. |
 
 ## Playing on the calculator
 
@@ -47,6 +49,12 @@ On Linux, if you get an error about `tkinter` or `libtk`, install Tk (for exampl
 
 Menus: `W`/`S` or the arrow keys to move, `Space` or `Enter` to pick.
 
+## Two-player version
+
+`boom2.py` (calculator) and `boom2_pc.py` (PC) replace the CPU with a second person. The two players share one calculator or keyboard and take turns: **P1** is the blue tank on the left and **P2** is the red tank on the right. The controls are the same as above, and the screen says whose turn it is before each shot. The players take turns going first, and the menu keeps a score of wins for each.
+
+Copy `boom2.py` to the calculator the same way as `boom.py`, or run `python3 boom2_pc.py` on PC.
+
 ## Making changes
 
-`boom_pc.py` is the calculator game with a small section at the top that copies the calculator's drawing and key functions into a `tkinter` window. Everything below the comment line containing `game (same as calculator)` matches `boom.py`, except that the PC version shows different key names on screen. Apply game changes to **both** files.
+`boom_pc.py` is the calculator game with a small section at the top that copies the calculator's drawing and key functions into a `tkinter` window. Everything below the comment line containing `game (same as calculator)` matches `boom.py`, except that the PC version shows different key names on screen. Apply game changes to **both** files. The same goes for `boom2_pc.py` and `boom2.py`.

@@ -16,254 +16,149 @@ for z in ("small", "medium"):
     while x and min(sum(get_pixel(x, y)) for y in range(24)) > 600: x -= 1
     CW[z] = (x + 1) / 24.0
 def text_w(s, size="small"): return int(len(s) * CW[size])
-W, H, TOP = 384, 192, 28
-G, K, WK, DT = 0.15, 0.085, 0.003, 0.25
-SKY, BLACK = (255, 255, 255), (0, 0, 0)
-GRASS, DIRT, DIRT2 = (40, 170, 60), (140, 90, 40), (90, 55, 25)
-BLUE, RED = (50, 130, 255), (235, 50, 50)
-GREY, TRACK = (120, 120, 120), (75, 75, 82)
-ORANGE, YELLOW = (255, 140, 0), (255, 220, 0)
-PANEL, LIGHT = (40, 40, 45), (235, 235, 235)
-COL = (BLUE, RED)
-ground = [0] * W
-tx, ty, hp, aim = [0, 0], [0, 0], [100, 100], [45, 135]
-pw, heavy, wind = [60, 60], [3, 3], [0]
+W, H, TOP, G, K, WK, DT, OK, BACK = 384, 192, 28, 0.15, 0.085, 0.003, 0.25, (95, 24), (64, 22)
+SKY, BLACK, GRASS, DIRT = (255, 255, 255), (0, 0, 0), (40, 170, 60), (140, 90, 40)
+DIRT2, GREY, TRACK, ORANGE = (90, 55, 25), (120, 120, 120), (75, 75, 82), (255, 140, 0)
+YELLOW, PANEL, LIGHT, score, wind = (255, 220, 0), (40, 40, 45), (235, 235, 235), [0, 0], [0]
+COL, ground, sel, again, first = ((50, 130, 255), (235, 50, 50)), [0] * W, 0, 1, 0
+tx, ty, pw, heavy, hp, aim = [0, 0], [0, 0], [0, 0], [0, 0], [100, 100], [45, 135]
+STEP = {23: (1, 0), 25: (-1, 0), 14: (0, 1), 34: (0, -1), 13: (0, 0), 15: (0, 0),
+        71: (5, 0), 73: (-5, 0), 62: (0, 5), 82: (0, -5)}  # aim/power keys, all auto-repeat
 def rect(x, y, w, h, c):
     for j in range(max(0, y), min(H, y + h)):
         for i in range(max(0, x), min(W, x + w)): set_pixel(i, j, c)
 def disc(cx, cy, r, c):
-    for dy in range(-r, r + 1):
-        y = cy + dy
-        if TOP <= y < H:
-            w = int(sqrt(r * r - dy * dy))
-            for x in range(max(0, cx - w), min(W, cx + w + 1)): set_pixel(x, y, c)
+    for y in range(max(TOP, cy - r), min(H, cy + r + 1)):
+        w = int(sqrt(r * r - (y - cy) ** 2))
+        for x in range(max(0, cx - w), min(W, cx + w + 1)): set_pixel(x, y, c)
+def centre(y, s, c=LIGHT, size="small"): draw_string((W - text_w(s, size)) // 2, y, s, c, size)
 def gcol(x, y):
     d = y - ground[x]
-    if d < 0 or d >= 9: return DIRT2 if d >= 9 and (x + y) % 3 == 0 else SKY
-    return GRASS if d < 3 else DIRT
-def make_terrain():
-    p1, p2, p3 = random() * 6.28, random() * 6.28, random() * 6.28
-    f1, f2 = 0.008 + random() * 0.01, 0.02 + random() * 0.02
-    base, hill = 125 + randint(-8, 8), 28 if p3 > 3 else 0
+    return SKY if d < 0 else GRASS if d < 3 else DIRT if d < 9 else SKY if (x+y) % 3 else DIRT2
+def foot(x): return min(ground[max(0, x - 5):x + 6])
+def make_terrain(a=0, b=0):
+    p1, p2, p3, f1 = random() * 6.28, random() * 6.28, random() * 6.28, 0.008 + random() * 0.01
+    f2, base, hill = 0.02 + random() * 0.02, 125 + randint(-8, 8), 28 * (p3 > 3)
     for x in range(W):
         y = base + 22 * sin(x * f1 + p1) + 10 * sin(x * f2 + p2) + 3 * sin(x * 0.09 + p3)
-        y -= hill * max(0, 1 - abs(x - 192) / 70.0)
-        ground[x] = int(min(H - 12, max(TOP + 45, y)))
-def settle():
-    falls = [0, 0]
-    for t in range(2):
-        top = min(ground[max(0, tx[t] - 5):tx[t] + 6])
-        if ty[t] and top > ty[t]: falls[t] = top - ty[t]
-        ty[t] = top
-    return falls
-def draw_ground():
-    for r, c in ((9, ORANGE), (7, YELLOW)): disc(352, 46, r, c)
-    for x in range(W):
-        g = ground[x]
-        for y in range(g, min(H, g + 9)): set_pixel(x, y, GRASS if y < g + 3 else DIRT)
-        y = g + 9 + (3 - (x + g + 9) % 3) % 3
-        while y < H:
-            set_pixel(x, y, DIRT2)
-            y += 3
-def draw_tanks():
-    for t in range(2):
-        c = COL[t] if hp[t] > 0 else GREY
-        x, y = tx[t], ty[t]
-        rect(x - 6, y - 2, 13, 2, BLACK)
+        ground[x] = int(min(H - 12, max(TOP + 45, y - hill * max(0, 1 - abs(x - 192) / 70.0))))
+    tx[0], tx[1] = a or randint(25, 110), b or randint(W - 110, W - 25)
+    for t in (0, 1): ty[t] = foot(tx[t])
+def draw(level):  # 0: just the tanks, 1: also sky and ground, 2: also the top bar
+    if level:
+        clear_screen()
+        for r, c in ((9, ORANGE), (7, YELLOW)): disc(352, 46, r, c)
+        for x, g in enumerate(ground):
+            for y in range(g, min(H, g + 9)): set_pixel(x, y, GRASS if y < g + 3 else DIRT)
+            for y in range(g + 9 + (-x - g) % 3, H, 3): set_pixel(x, y, DIRT2)
+    for t in (0, 1):
+        c, x, y = COL[t] if hp[t] > 0 else GREY, tx[t], ty[t]
+        for a, b, k in (6, 3, BLACK), (7, 5, c), (3, 8, c): rect(x - a, y - b, 2 * a + 1, 3, k)
         for i in (-4, 0, 4): set_pixel(x + i, y - 1, GREY)
-        rect(x - 7, y - 5, 15, 3, c)
-        rect(x - 3, y - 8, 7, 3, c)
-        for p in aim_pts(t, 0, 10, 1): set_pixel(p[0], p[1], BLACK)
-def move(t, d):
-    nx = tx[t] + d
-    top = min(ground[max(0, nx - 5):nx + 6])
-    if nx < 8 or nx > W - 9 or abs(nx - tx[1 - t]) < 18 or top < ty[t] - 3: return False
-    for x in range(max(0, tx[t] - 10), min(W, tx[t] + 11)):
-        for y in range(max(TOP, ty[t] - 17), ty[t] + 1): set_pixel(x, y, gcol(x, y))
-    tx[t], ty[t] = nx, top
-    return True
-def aim_pts(t, i, L, step):
-    a, pts = aim[t] * pi / 180, []
-    while i < L:
+        aim_line(t, 0, BLACK)
+    if level < 2: return
+    for y, h, c in ((0, TOP - 2, PANEL), (TOP - 2, 2, ORANGE)): rect(0, y, W, h, c)
+    for t in (0, 1):
+        draw_string(4 + 262 * t, 0, "P%d %d" % (t + 1, max(0, hp[t])), LIGHT, "small")
+        for w, c in ((50, TRACK), (max(0, hp[t]) // 2, COL[t])): rect(66 + 262 * t, 4, w, 6, c)
+    centre(0, "WIND %s %d" % ("<>"[wind[0] >= 0] * ((abs(wind[0]) + 3) // 4), abs(wind[0])))
+def aim_line(t, line, c):  # barrel (line 0) or dotted aim guide (1), c None: erase
+    a = aim[t] * pi / 180
+    for i in range(12, int(15 + pw[t] * 0.45), 3) if line else range(10):
         x, y = int(tx[t] + cos(a) * i), int(ty[t] - 6 - sin(a) * i)
-        if 0 <= x < W and TOP <= y < H: pts.append((x, y))
-        i += step
-    return pts
-def show_aim(t, on):
-    if on:
-        for p in aim_pts(t, 12, 14 + pw[t] * 0.45, 3): set_pixel(p[0], p[1], COL[t])
-    else:
-        for p in aim_pts(t, 0, 10, 1) + aim_pts(t, 12, 14 + pw[t] * 0.45, 3):
-            set_pixel(p[0], p[1], gcol(p[0], p[1]))
-def draw_hud():
-    rect(0, 0, W, TOP - 2, PANEL)
-    rect(0, TOP - 2, W, 2, ORANGE)
-    for t in range(2):
-        x = 4 if t == 0 else W - 118
-        draw_string(x, 0, ("P1 ", "P2 ")[t] + str(max(0, hp[t])), LIGHT, "small")
-        rect(x + 62, 4, 50, 6, TRACK)
-        rect(x + 62, 4, max(0, hp[t]) // 2, 6, COL[t])
-    w = wind[0]
-    s = "WIND " + ("<" * ((3 - w) // 4) if w < 0 else ">" * ((w + 3) // 4)) + " " + str(abs(w))
-    draw_string((W - text_w(s)) // 2, 0, s, LIGHT, "small")
-def status(s, c=LIGHT):
-    rect(0, 13, W, TOP - 15, PANEL)
-    draw_string((W - text_w(s.strip())) // 2, 13, s.strip(), c, "small")
-def draw_all():
-    clear_screen()
-    draw_ground()
-    draw_tanks()
-    draw_hud()
-def shoot(t, ang, p, draw):
-    a = ang * pi / 180
+        if 0 <= x < W and TOP <= y < H: set_pixel(x, y, c or gcol(x, y))
+def status(s, c, wait=0, y=13, size="small"):  # message bar (or, lower down, whole screen)
+    if y == 13: rect(0, 13, W, TOP - 15, PANEL)
+    else: clear_screen()
+    centre(y, s.strip(), c, size)
+    show_screen()
+    sleep(wait)
+def on_tank(o, x, y): return abs(x - tx[o]) <= 7 and ty[o] - 9 <= y <= ty[o]
+def fire(t, big):  # fly the shell, explode where it hits, returns the report text
+    a = aim[t] * pi / 180
     x, y = tx[t] + cos(a) * 10, ty[t] - 6 - sin(a) * 10
-    vx, vy = cos(a) * p * K, -sin(a) * p * K
-    acc, n = wind[0] * WK, 0
-    while n < 4000:
-        n += 1
+    vx, vy, acc = cos(a) * pw[t] * K, -sin(a) * pw[t] * K, wind[0] * WK
+    for n in range(1, 4001):  # (gravity takes it below the screen long before 4000 steps)
         vx, vy = vx + acc * DT, vy + G * DT
         x, y = x + vx * DT, y + vy * DT
-        if x < 0 or x >= W or y >= H: return (x, y, 'o')
-        if n > 12:
-            for o in range(2):
-                if abs(x - tx[o]) <= 7 and ty[o] - 9 <= y <= ty[o]: return (x, y, 't')
-        if y >= ground[int(x)]: return (x, y, 'g')
-        if draw and y >= TOP:
-            set_pixel(int(x), int(y), COL[t])
-            if n % 8 == 0: show_screen()
-    return (x, y, 'o')
-def explode(x, y, big):
-    r, cx, cy = (24 if big else 15), int(x), int(y)
-    for rr, c in ((r // 3, YELLOW), (2 * r // 3, ORANGE), (r, RED), (r, YELLOW)):
+        if x < 0 or x >= W or y >= H: return "Off screen!"
+        if y >= ground[int(x)] or n > 12 and (on_tank(0, x, y) or on_tank(1, x, y)): break
+        if y >= TOP: set_pixel(int(x), int(y), COL[t])
+        if y >= TOP and n % 8 == 0: show_screen()
+    r, cx, cy, dealt, power = (24 if big else 15), int(x), int(y), [0, 0], 45 + 10 * big
+    for rr, c in ((r // 3, YELLOW), (2 * r // 3, ORANGE), (r, COL[1]), (r, YELLOW)):
         disc(cx, cy, rr, c)
         show_screen()
     for i in range(max(0, cx - r), min(W, cx + r + 1)):
         d = sqrt(r * r - (i - cx) ** 2)
-        gone = cy + d - max(ground[i], cy - d)
-        if gone > 0: ground[i] = int(min(H - 1, ground[i] + gone))
-    reach, dealt = r + 10, [0, 0]
-    for t in range(2):
-        d = sqrt((tx[t] - x) ** 2 + (ty[t] - 4 - y) ** 2)
-        if d < reach: dealt[t] = int((55 if big else 45) * (1 - d / reach)) + 5
-    falls = settle()
-    for t in range(2):
-        if falls[t] > 8: dealt[t] += (falls[t] - 8) // 2
-        hp[t] -= dealt[t]
-    return dealt
-BACK = (64, 22)  # DEL and back keys: menu / quit
-STEP = {23: (1, 0), 25: (-1, 0), 14: (0, 1), 34: (0, -1),
-        71: (5, 0), 73: (-5, 0), 62: (0, 5), 82: (0, -5)}
-def press(ok):
+        ground[i] = int(min(H - 1, ground[i] + max(0, cy + d - max(ground[i], cy - d))))
+    for o in (0, 1):  # blast damage, then the tank settles onto the new ground: fall damage
+        d, fall = sqrt((tx[o] - x) ** 2 + (ty[o] - 4 - y) ** 2), foot(tx[o]) - ty[o]
+        dealt[o] = (int(power * (1 - d / (r + 10))) + 5) * (d < r + 10) + max(0, fall - 8) // 2
+        hp[o], ty[o] = hp[o] - dealt[o], ty[o] + fall
+    s = "".join("P%d -%d  " % (o + 1, dealt[o]) for o in (0, 1) if dealt[o])
+    d = int(x - tx[1 - t]) * (1 - 2 * t)  # how far past (+) or short of (-) the enemy
+    return s if dealt[1 - t] else s + ("Long by %d", "Short by %d")[d < 0] % abs(d)
+def press(ok, k=0):  # show the screen, wait for a fresh press of one of the ok keys
+    show_screen()
     while getkey(): sleep(0.02)
-    k = 0
     while k not in ok: k = getkey()
     return k
-def player_turn(t):
-    big, held, last, fuel = False, 0, getkey(), 20
-    while True:
-        s = "P%d  ANG %d  POW %d  MOVE %d  " % (t + 1, aim[t], pw[t], fuel)
-        status(s + ("HEAVY!" if big else "heavy x%d" % heavy[t]), COL[t])
-        show_aim(t, 1)
-        show_screen()
-        while True:
-            sleep(0.03)
-            k = getkey()
-            held = held + 1 if k == last else 0
-            last = k
-            if k and (held == 0 or (held > 10 and (k in STEP or k in (13, 15)))): break
-        if k == 95 or k == 24: return big
-        if k in BACK: return -1
-        show_aim(t, 0)
-        if k in STEP:
-            aim[t] = max(0, min(180, aim[t] + STEP[k][0]))
-            pw[t] = max(1, min(100, pw[t] + STEP[k][1]))
-        elif k == 81 and heavy[t] > 0: big = not big
-        elif k in (13, 15) and fuel > 0 and move(t, k - 14): fuel -= 1
-        draw_tanks()
-def report(t, res, dealt):
-    s = "".join(("P1 -", "P2 -")[o] + str(dealt[o]) + "  " for o in range(2) if dealt[o])
-    if dealt[1 - t]: return s
-    if res[2] == 'o': return s + "Off screen!"
-    d = int(res[0] - tx[1 - t]) * (1 - 2 * t)
-    return s + ("Short by " if d < 0 else "Long by ") + str(abs(d))
-def play(turn):
+def play(t):  # one game, returns what to do next: 0 play again, 1 main menu, 2 quit
     make_terrain()
-    tx[0], tx[1], ty[0], ty[1] = randint(25, 110), randint(W - 110, W - 25), 0, 0
-    settle()
-    hp[0], hp[1], heavy[0], heavy[1], aim[0], aim[1] = 100, 100, 3, 3, 45, 135
-    pw[0], pw[1] = 60, 60
+    for i in (0, 1): hp[i], heavy[i], aim[i], pw[i] = 100, 3, 45 + 90 * i, 60
     wind[0] = randint(-10, 10)
-    draw_all()
-    while hp[0] > 0 and hp[1] > 0:
-        status("PLAYER %d - YOUR TURN" % (turn + 1), COL[turn])
-        show_screen()
-        sleep(1)
-        big = player_turn(turn)
-        if big == -1: return None
-        if big: heavy[turn] -= 1
-        draw_all()
-        res = shoot(turn, aim[turn], pw[turn], True)
-        dealt = explode(res[0], res[1], big) if res[2] != 'o' else [0, 0]
+    draw(2)
+    while min(hp) > 0:
+        status("PLAYER %d - YOUR TURN" % (t + 1), COL[t], 1)
+        big, held, last, fuel, k = False, 0, getkey(), 20, 0
+        while k not in OK:  # k = 0 at first: nothing to change, just draw
+            if k in BACK: return 1
+            for i in (0, 1): aim_line(t, i, None)
+            a, p = STEP.get(k, (0, 0))
+            aim[t], pw[t] = max(0, min(180, aim[t] + a)), max(1, min(100, pw[t] + p))
+            if k == 81 and heavy[t]: big = not big
+            nx = tx[t] + (k - 14 if k in (13, 15) else W)  # drive keys |< >| (others: no)
+            if fuel and 7 < nx < W - 8 and abs(nx - tx[1 - t]) > 17 and foot(nx) > ty[t] - 4:
+                for x in range(max(0, tx[t] - 10), min(W, tx[t] + 11)):
+                    for y in range(ty[t] - 17, ty[t] + 1): set_pixel(x, y, gcol(x, y))
+                tx[t], ty[t], fuel = nx, foot(nx), fuel - 1
+            draw(0)
+            aim_line(t, 1, COL[t])
+            s, k = "P%d  ANG %d  POW %d  MOVE %d  " % (t + 1, aim[t], pw[t], fuel), 0
+            status(s + ("HEAVY!" if big else "heavy x%d" % heavy[t]), COL[t])
+            while not (k and (held == 0 or held > 10 and k in STEP)):  # new press, or held
+                sleep(0.03)
+                k = getkey()
+                held, last = held + 1 if k == last else 0, k
+        draw(2)
+        heavy[t], s, t = heavy[t] - big, fire(t, big), 1 - t  # fire, then the other player
         sleep(0.4)
-        wind[0] = randint(-10, 10) if randint(0, 2) == 0 else wind[0]
-        draw_all()
-        status(report(turn, res, dealt), COL[turn])
-        show_screen()
-        sleep(1.5)
-        turn = 1 - turn
-    r = (hp[1] <= 0) - (hp[0] <= 0)
-    return ("DRAW!", "P1 WINS!", "P2 WINS!")[r], r
+        if randint(0, 2) == 0: wind[0] = randint(-10, 10)
+        draw(2)
+        status(s, COL[1 - t], 1.5)
+    for i in (0, 1): score[i] += hp[i] > 0  # the survivor (if any) wins
+    return menu(("DRAW!", "P1 WINS!", "P2 WINS!")[(hp[0] > 0) + 2 * (hp[1] > 0)])
 HELP = ("LEFT/RIGHT  aim", "UP/DOWN  power", "4/6  8/2  big steps",
         "|<  >|  drive", "1  heavy shell", "OK  fire", "DEL  menu / quit")
-def item(items, i, on):
-    y = 50 + i * 24
-    rect(8, y, 150, 20, ORANGE if on else PANEL)
-    draw_string(18, y + 3, items[i], BLACK if on else LIGHT, "medium")
-def menu(items, sel):
-    for i in range(len(items)): item(items, i, i == sel)
+def menu(title, items=("PLAY AGAIN", "MAIN MENU", "QUIT"), sel=0, old=-1):
+    draw(1)
+    for d, c in ((1, ORANGE), (0, BLACK)): draw_string(12 + d, 2 + d, title, c, "large")
+    s = "P1 %d  P2 %d" % tuple(score)
+    draw_string(W - 8 - text_w(s), 8, s, GREY, "small")
     while True:
-        show_screen()
-        k = press((14, 34, 95, 24) + BACK)
-        if k == 95 or k == 24: return sel
-        if k in BACK: return len(items) - 1
-        item(items, sel, 0)
-        sel = (sel + (1 if k == 34 else -1)) % len(items)
-        item(items, sel, 1)
-def backdrop(title, sub):
-    clear_screen()
-    draw_ground()
-    draw_tanks()
-    draw_string(13, 3, title, ORANGE, "large")
-    draw_string(12, 2, title, BLACK, "large")
-    draw_string(W - 8 - text_w(sub), 8, sub, GREY, "small")
-def main():
-    score, sel, again, first = [0, 0], 0, 1, 0
-    while again != 2:
-        make_terrain()
-        tx[0], tx[1], ty[0], ty[1] = 220, 330, 0, 0
-        settle()
-        backdrop("BOOM VALLEY 2P", "P1 %d  P2 %d" % (score[0], score[1]))
-        sel = menu(("2 PLAYERS", "CONTROLS", "QUIT"), sel)
-        if sel == 2: break
-        if sel == 1:
-            rect(174, 36, 202, 134, PANEL)
-            rect(174, 36, 202, 3, ORANGE)
-            for i in range(len(HELP)):
-                draw_string(186, 50 + i * 16, HELP[i], LIGHT, "small")
-            show_screen()
-            press((95, 24))
-            continue
-        again = 0
-        while again == 0:
-            res = play(first)
-            first = 1 - first  # take turns going first
-            if res is None: break
-            score[res[1] < 0] += res[1] != 0
-            backdrop(res[0], "P1 %d  P2 %d" % (score[0], score[1]))
-            again = menu(("PLAY AGAIN", "MAIN MENU", "QUIT"), 0)
-    clear_screen()
-    s = "Thanks for playing!"
-    draw_string((W - text_w(s, "medium")) // 2, 88, s, BLACK, "medium")
-    show_screen()
-    sleep(1.5)
-main()
+        for i in (old, sel) if old >= 0 else range(3):  # redraw only what changed
+            rect(8, 50 + i * 24, 150, 20, ORANGE if i == sel else PANEL)
+            draw_string(18, 53 + i * 24, items[i], BLACK if i == sel else LIGHT, "medium")
+        k = press((14, 34) + OK + BACK)
+        if k in OK + BACK: return sel if k in OK else 2
+        old, sel = sel, (sel - STEP[k][1]) % 3  # up / down
+while again != 2:
+    make_terrain(220, 330)
+    again = sel = menu("BOOM VALLEY 2P", ("2 PLAYERS", "CONTROLS", "QUIT"), sel)
+    if sel == 1:
+        for h, c in ((134, PANEL), (3, ORANGE)): rect(174, 36, 202, h, c)
+        for i in range(7): draw_string(186, 50 + i * 16, HELP[i], LIGHT, "small")
+        press(OK)
+    while again == 0: again, first = play(first), 1 - first  # take turns going first
+status("Thanks for playing!", BLACK, 1.5, 88, "medium")

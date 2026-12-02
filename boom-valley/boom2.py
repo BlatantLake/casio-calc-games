@@ -3,11 +3,8 @@
 from casioplot import *
 from math import sin, cos, sqrt, pi
 from random import randint, random
-try:
-    from time import sleep
-except ImportError:
-    def sleep(s):
-        for i in range(int(s * 15000)): pass
+def sleep(s):  # the calculator has no time module, so count instead
+    for i in range(int(s * 15000)): pass
 CW = {}  # average character width of each font, measured once at startup
 for z in ("small", "medium"):
     clear_screen()

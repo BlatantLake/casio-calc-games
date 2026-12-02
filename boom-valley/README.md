@@ -8,7 +8,7 @@ Two tanks face each other across random hills. Aim, set your power, read the win
 
 | File | For | Notes |
 |---|---|---|
-| `boom.py` | fx-CG100 calculator | Uses only the built-in `casioplot`, `math`, `random` (and `time` if present). Kept under 300 lines for the calculator. |
+| `boom.py` | fx-CG100 calculator | Uses only the built-in `casioplot`, `math`, `random`. Kept under 300 lines for the calculator. |
 | `boom_pc.py` | PC (Windows / Mac / Linux) | Needs only Python 3 with `tkinter`. |
 | `boom2.py` | fx-CG100 calculator | Two-player version (see below). |
 | `boom2_pc.py` | PC | Two-player version for PC. |

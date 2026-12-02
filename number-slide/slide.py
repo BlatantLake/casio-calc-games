@@ -1,0 +1,220 @@
+# NUMBER SLIDE (fx-CG100) arrows or 4/6/8/2: slide  OK/EXE: pick  DEL: menu (in menu: quit)
+from casioplot import *
+from random import randint, random
+def sleep(s):  # the calculator has no time module, so count instead
+    for i in range(int(s * 15000)): pass
+def _ink(x, y): return sum(get_pixel(x, y)) < 600
+FM = {}  # font -> (digit width, ink top, ink height, letter width), measured once
+for z in ("small", "medium", "large"):
+    m = []
+    for s in ("8888888888", "Number SLIDE 24"):
+        clear_screen()
+        draw_string(0, 0, s, (0, 0, 0), z)
+        x = 260
+        while x and not any(_ink(x, y) for y in range(32)): x -= 1
+        m.append((x + 1) / len(s))
+        if len(m) == 1:
+            top, bot = 0, 31
+            while top < 31 and not any(_ink(i, top) for i in range(x + 1)): top += 1
+            while bot > top and not any(_ink(i, bot) for i in range(x + 1)): bot -= 1
+    FM[z] = (m[0], top, bot - top + 1, m[1])
+def tw(s, z):
+    f = FM[z]
+    return int(len(s) * (f[0] if s.isdigit() else f[3]))
+HELP = ("ARROWS  slide all tiles", "4 6 8 2  slide too", "Two equal tiles join:",
+        "2+2 makes 4, 4+4 makes 8", "Score = value of joins", "OK/EXE  choose",
+        "DEL  menu / quit")
+# ===================== game (same as PC) =====================
+W, H = 384, 192
+TS, GAP, BX, BY = 36, 4, 10, 14
+PX, PW = 188, 188
+BG, FRAME, EMPTY = (22, 26, 44), (46, 54, 90), (60, 70, 110)
+PANEL, TEXT, DIM = (38, 44, 74), (236, 240, 252), (140, 150, 195)
+ACCENT, INK = (255, 170, 60), (24, 28, 48)
+BASE = ((70, 200, 200), (80, 160, 240), (95, 115, 245), (135, 95, 235),
+        (180, 85, 220), (225, 75, 175), (245, 85, 120), (250, 120, 80),
+        (250, 165, 55), (245, 210, 60), (160, 230, 75), (240, 242, 252))
+DARKTXT = (0, 9, 10, 11)  # tile colours light enough to need dark numbers
+def mix(c, d, t): return tuple(int(c[i] + (d[i] - c[i]) * t) for i in range(3))
+PAL = [(c, mix(c, (255, 255, 255), 0.35), mix(c, (0, 0, 0), 0.3)) for c in BASE]
+EPAL = (EMPTY, mix(EMPTY, (0, 0, 0), 0.3), EMPTY)  # dark top edge: looks sunken
+drawn = [-1] * 16
+rows = [[r * 4 + c for c in range(4)] for r in range(4)]
+cols = [[r * 4 + c for r in range(4)] for c in range(4)]
+LINES = (rows, [list(reversed(x)) for x in rows], cols, [list(reversed(x)) for x in cols])
+DIRS = {23: 0, 71: 0, 25: 1, 73: 1, 14: 2, 62: 2, 34: 3, 82: 3}
+BACK = (64, 22)  # DEL and back keys
+OK = (95, 24)    # EXE and OK
+def rect(x, y, w, h, c):
+    for j in range(max(0, y), min(H, y + h)):
+        for i in range(max(0, x), min(W, x + w)): set_pixel(i, j, c)
+def corner(j, h): return 2 if j == 0 or j == h - 1 else (1 if j == 1 or j == h - 2 else 0)
+def rbox(x, y, w, h, c):
+    for j in range(h):
+        k = corner(j, h)
+        for i in range(x + k, x + w - k): set_pixel(i, y + j, c)
+def fit(s, w):
+    for z in ("large", "medium"):
+        if tw(s, z) <= w: return z
+    return "small"
+def ctext(cx, y, s, c, z, sh=None):
+    x = cx - tw(s, z) // 2
+    if sh: draw_string(x + 1, y + 1, s, sh, z)
+    draw_string(x, y, s, c, z)
+def tile(i, v):
+    x, y = BX + GAP + (i % 4) * (TS + GAP), BY + GAP + (i // 4) * (TS + GAP)
+    n = 0
+    if v:
+        t = v
+        while t > 2:
+            t >>= 1
+            n += 1
+        n = min(n, len(PAL) - 1)
+        c, hi, lo = PAL[n]
+    else:
+        c, hi, lo = EPAL
+    for j in range(TS):
+        k = corner(j, TS)
+        col = hi if j < 2 else (lo if j >= TS - 3 else c)
+        for xx in range(x + k, x + TS - k): set_pixel(xx, y + j, col)
+    if v:
+        s = str(v)
+        z = fit(s, TS - 5)
+        tx = x + (TS - tw(s, z)) // 2
+        ty = y + (TS - FM[z][2]) // 2 - FM[z][1] - 1
+        draw_string(tx + 1, ty + 1, s, lo, z)
+        draw_string(tx, ty, s, INK if n in DARKTXT else TEXT, z)
+def show_grid(g):
+    for i in range(16):
+        if drawn[i] != g[i]:
+            tile(i, g[i])
+            drawn[i] = g[i]
+    show_screen()
+def scene():
+    rect(0, 0, W, H, BG)
+    rbox(BX, BY, 4 * TS + 5 * GAP, 4 * TS + 5 * GAP, FRAME)
+    for i in range(16): drawn[i] = -1
+def clear_panel(y):
+    rect(PX - 4, y, W - PX + 4, H - y, BG)
+def title():
+    s = "NUMBER SLIDE"
+    ctext(PX + PW // 2, 6, s, TEXT, fit(s, PW))
+def stat(k, label, val):
+    w = (PW - 6) // 2
+    x = PX + k * (w + 6)
+    rbox(x, 34, w, 38, PANEL)
+    ctext(x + w // 2, 37, label, DIM, "small")
+    s = str(val)
+    ctext(x + w // 2, 53, s, TEXT, "medium" if tw(s, "medium") < w - 6 else "small")
+def msg(a, b, c=TEXT):
+    rbox(PX, 94, PW, 40, PANEL)
+    ctext(PX + PW // 2, 98, a, c, "small")
+    ctext(PX + PW // 2, 115, b, DIM, "small")
+def press(ok):
+    while getkey(): sleep(0.02)
+    k = 0
+    while k not in ok: k = getkey()
+    return k
+def item(y, s, on):
+    rbox(PX, y, PW, 22, ACCENT if on else PANEL)
+    ctext(PX + PW // 2, y + 4, s, INK if on else TEXT, "medium")
+def menu(items, y0, sel):
+    for i in range(len(items)): item(y0 + i * 26, items[i], i == sel)
+    while True:
+        show_screen()
+        k = press((14, 34, 62, 82) + OK + BACK)
+        if k in OK: return sel
+        if k in BACK: return -1
+        item(y0 + sel * 26, items[sel], 0)
+        sel = (sel + (1 if k in (34, 82) else -1)) % len(items)
+        item(y0 + sel * 26, items[sel], 1)
+def slide(g, d):
+    gain, moved = 0, False
+    for line in LINES[d]:
+        v = [g[i] for i in line if g[i]]
+        out, j = [], 0
+        while j < len(v):
+            if j + 1 < len(v) and v[j] == v[j + 1]:
+                out.append(v[j] * 2)
+                gain += v[j] * 2
+                j += 2
+            else:
+                out.append(v[j])
+                j += 1
+        out += [0] * (4 - len(out))
+        for k in range(4):
+            if g[line[k]] != out[k]:
+                g[line[k]] = out[k]
+                moved = True
+    return gain if moved else -1
+def spawn(g, fours):
+    e = [i for i in range(16) if not g[i]]
+    g[e[randint(0, len(e) - 1)]] = 4 if fours and random() < 0.1 else 2
+def stuck(g):
+    for i in range(16):
+        if not g[i]: return False
+        if i % 4 < 3 and g[i] == g[i + 1]: return False
+        if i < 12 and g[i] == g[i + 4]: return False
+    return True
+def play(fours, best):
+    g = [0] * 16
+    spawn(g, fours)
+    spawn(g, fours)
+    score, won = 0, False
+    clear_panel(0)
+    title()
+    stat(0, "SCORE", 0)
+    stat(1, "BEST", best)
+    ctext(PX + PW // 2, 77, "New tiles: " + ("2 and 4" if fours else "2 only"), DIM, "small")
+    show_grid(g)
+    while True:
+        k = press(tuple(DIRS) + BACK)
+        if k in BACK: return score, None
+        gain = slide(g, DIRS[k])
+        if gain < 0: continue
+        spawn(g, fours)
+        show_grid(g)
+        if gain:
+            score += gain
+            stat(0, "SCORE", score)
+            if score > best:
+                best = score
+                stat(1, "BEST", best)
+        if not won and max(g) >= 2048:
+            won = True
+            msg("You made 2048!", "Keep going for more", ACCENT)
+        if stuck(g):
+            msg("No moves left!", "Final score " + str(score), ACCENT)
+            clear_panel(138)
+            return score, menu(("PLAY AGAIN", "MAIN MENU"), 140, 0) == 0
+        show_screen()
+DEMO = [2, 4, 8, 16, 256, 128, 64, 32, 512, 1024, 2048, 4096, 0, 0, 2, 0]
+def controls():
+    clear_panel(26)
+    rbox(PX, 30, PW, 152, PANEL)
+    for i in range(len(HELP)):
+        ctext(PX + PW // 2, 36 + i * 20, HELP[i], ACCENT if i in (0, 5, 6) else TEXT, "small")
+    show_screen()
+    press(OK + BACK)
+def main():
+    scene()
+    best, sel = 0, 0
+    while True:
+        show_grid(DEMO)
+        clear_panel(0)
+        title()
+        ctext(PX + PW // 2, 30, "Best score  " + str(best), DIM, "small")
+        sel = menu(("2 TILES ONLY", "2 AND 4 TILES", "CONTROLS", "QUIT"), 66, max(0, sel))
+        if sel in (-1, 3): break
+        if sel == 2:
+            controls()
+            continue
+        again = True
+        while again:
+            s, again = play(sel == 1, best)
+            best = max(best, s)
+    rect(0, 0, W, H, BG)
+    ctext(W // 2, 86, "Thanks for playing!", TEXT, "medium", INK)
+    show_screen()
+    sleep(1.5)
+main()

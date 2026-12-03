@@ -9,7 +9,13 @@ Before each game you pick which new tiles appear:
 - **2 tiles only**: every new tile is a 2.
 - **2 and 4 tiles**: most new tiles are 2s, and 1 in 10 is a 4.
 
-The menu shows your best score for the session.
+The menu shows your best score for the session and the current colour theme.
+
+Press `DEL` (calculator) or `Esc` (PC) during a game to open the **pause menu**:
+
+- **RESUME**: carry on playing.
+- **THEME**: press `OK`/`EXE` (or `Space`/`Enter`) to switch to the next colour theme: NIGHT, PAPER, FOREST, CANDY or MONO. The theme stays the same until you quit.
+- **MAIN MENU**: stop this game and go back to the menu.
 
 ## Files
 
@@ -31,7 +37,7 @@ When the game starts, it spends about a second measuring the calculator's fonts 
 | `<` `>` `^` `v` | Slide the tiles |
 | `4` `6` `8` `2` | Slide the tiles (left, right, up, down) |
 | `OK` or `EXE` | Choose in menus |
-| `DEL` | Back to menu (in a menu: quit) |
+| `DEL` | Pause menu (in the main menu: quit) |
 
 ## Playing on PC
 
@@ -45,7 +51,7 @@ On Linux, if you get an error about `tkinter` or `libtk`, install Tk (for exampl
 |---|---|
 | Arrow keys or `W` `A` `S` `D` | Slide the tiles |
 | `Space` or `Enter` | Choose in menus |
-| `Esc` or `Backspace` | Back to menu (in a menu: quit) |
+| `Esc` or `Backspace` | Pause menu (in the main menu: quit) |
 
 ## Making changes
 

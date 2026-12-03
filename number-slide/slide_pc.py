@@ -2,7 +2,7 @@
 # Run:  python3 slide_pc.py
 # ARROWS or WASD: slide the tiles
 # SPACE or ENTER: choose in menus
-# ESC or BACKSPACE: back to menu, again in the menu: quit
+# ESC or BACKSPACE: pause menu (themes, quit game), in the main menu: quit
 #
 # The section below imitates the calculator's casioplot module
 # (set_pixel, draw_string, getkey, ...) in a tkinter window, so the
@@ -74,8 +74,27 @@ def _tdel(i):
     _cv.delete(i)
 
 
+_hexes = {}
+
+
 def _hex(c):
-    return "#%02x%02x%02x" % c
+    h = _hexes.get(c)
+    if not h:
+        h = _hexes[c] = "#%02x%02x%02x" % c
+    return h
+
+
+# Pixels are kept in _pix and sent to the window a whole row at a time
+# when the screen is shown, which is much faster than one at a time.
+_pix = [["#ffffff"] * _W for _ in range(_H)]
+_dirty = set()   # rows changed since the last _flush
+
+
+def _flush():
+    for y in _dirty:
+        row = "{" + " ".join(v for v in _pix[y] for _ in range(_S)) + "}"
+        _img.put(" ".join([row] * _S), to=(0, y * _S))
+    _dirty.clear()
 
 
 def set_pixel(x, y, c=(0, 0, 0)):
@@ -86,11 +105,14 @@ def set_pixel(x, y, c=(0, 0, 0)):
                 b = _tbox[i]
                 if b[0] <= x <= b[2] and b[1] <= y <= b[3]:
                     _tdel(i)
-        _img.put(_hex(c), to=(x * _S, y * _S, x * _S + _S, y * _S + _S))
+        _pix[y][x] = _hex(c)
+        _dirty.add(y)
 
 
 def clear_screen():
-    _img.put("#ffffff", to=(0, 0, _W * _S, _H * _S))
+    for y in range(_H):
+        _pix[y] = ["#ffffff"] * _W
+        _dirty.add(y)
     _cv.delete("txt")
     _tcell.clear()
     _tbox.clear()
@@ -113,11 +135,13 @@ def draw_string(x, y, s, c=(0, 0, 0), size="medium"):
 
 
 def show_screen():
+    _flush()
     _root.update()
 
 
 def getkey():
     """Code of the key held down right now (0 if none), like the calc."""
+    _flush()
     _root.update()
     for d in reversed(list(_down.values())):
         return d[0]
@@ -128,6 +152,7 @@ def getkey():
 def sleep(s):
     end = time.time() + s
     while time.time() < end:
+        _flush()
         _root.update()
         time.sleep(0.01)
 
@@ -148,21 +173,47 @@ def tw(s, z):
 
 HELP = ("ARROWS/WASD  slide tiles", "Two equal tiles join:",
         "2+2 makes 4, 4+4 makes 8", "Score = value of joins", "",
-        "SPACE/ENTER  choose", "ESC  menu / quit")
+        "SPACE/ENTER  choose", "ESC  pause / quit")
 # ===================== game (same as calculator) =====================
 W, H = 384, 192
 TS, GAP, BX, BY = 36, 4, 10, 14
 PX, PW = 188, 188
-BG, FRAME, EMPTY = (22, 26, 44), (46, 54, 90), (60, 70, 110)
-PANEL, TEXT, DIM = (38, 44, 74), (236, 240, 252), (140, 150, 195)
-ACCENT, INK = (255, 170, 60), (24, 28, 48)
-BASE = ((70, 200, 200), (80, 160, 240), (95, 115, 245), (135, 95, 235),
-        (180, 85, 220), (225, 75, 175), (245, 85, 120), (250, 120, 80),
-        (250, 165, 55), (245, 210, 60), (160, 230, 75), (240, 242, 252))
-DARKTXT = (0, 9, 10, 11)  # tile colours light enough to need dark numbers
+# theme: name, BG, FRAME, EMPTY, PANEL, TEXT, DIM, ACCENT, INK, LITE (numbers on dark
+# tiles), 12 tile colours (2, 4, 8, ... 4096+), tiles light enough to need INK numbers
+THEMES = (
+    ("NIGHT", (22, 26, 44), (46, 54, 90), (60, 70, 110), (38, 44, 74), (236, 240, 252),
+     (140, 150, 195), (255, 170, 60), (24, 28, 48), (236, 240, 252),
+     ((70, 200, 200), (80, 160, 240), (95, 115, 245), (135, 95, 235), (180, 85, 220),
+      (225, 75, 175), (245, 85, 120), (250, 120, 80), (250, 165, 55), (245, 210, 60),
+      (160, 230, 75), (240, 242, 252)), (0, 9, 10, 11)),
+    ("PAPER", (240, 234, 222), (190, 176, 160), (210, 198, 184), (222, 212, 198),
+     (70, 58, 48), (110, 95, 80), (180, 70, 30), (50, 40, 32), (255, 255, 255),
+     ((236, 222, 196), (232, 206, 160), (240, 180, 110), (242, 150, 90), (240, 120, 80),
+      (232, 90, 80), (214, 70, 100), (180, 60, 120), (140, 60, 140), (100, 70, 160),
+      (60, 90, 170), (40, 40, 60)), (0, 1, 2, 3, 4)),
+    ("FOREST", (18, 32, 24), (40, 66, 48), (54, 86, 62), (32, 54, 40), (230, 245, 232),
+     (140, 175, 150), (240, 200, 80), (20, 34, 24), (230, 245, 232),
+     ((120, 200, 120), (50, 150, 100), (40, 130, 120), (50, 110, 150), (80, 150, 60),
+      (160, 200, 60), (200, 210, 70), (230, 190, 60), (240, 150, 50), (200, 90, 40),
+      (210, 70, 60), (245, 245, 220)), (0, 5, 6, 7, 8, 11)),
+    ("CANDY", (252, 228, 236), (236, 180, 200), (246, 206, 220), (240, 200, 216),
+     (120, 40, 80), (160, 80, 120), (200, 50, 110), (70, 20, 50), (255, 255, 255),
+     ((255, 190, 210), (250, 160, 190), (240, 130, 180), (200, 90, 170), (160, 90, 200),
+      (120, 100, 220), (80, 120, 220), (90, 190, 230), (90, 210, 190), (120, 220, 140),
+      (250, 200, 80), (120, 40, 80)), (0, 1, 2, 7, 8, 9, 10)),
+    ("MONO", (16, 16, 16), (48, 48, 48), (64, 64, 64), (36, 36, 36), (240, 240, 240),
+     (150, 150, 150), (240, 240, 240), (16, 16, 16), (240, 240, 240),
+     tuple((v, v, v) for v in range(90, 256, 15)), (5, 6, 7, 8, 9, 10, 11)))
 def mix(c, d, t): return tuple(int(c[i] + (d[i] - c[i]) * t) for i in range(3))
-PAL = [(c, mix(c, (255, 255, 255), 0.35), mix(c, (0, 0, 0), 0.3)) for c in BASE]
-EPAL = (EMPTY, mix(EMPTY, (0, 0, 0), 0.3), EMPTY)  # dark top edge: looks sunken
+def set_theme(n):
+    global th, BG, FRAME, PANEL, TEXT, DIM, ACCENT, INK, LITE, PAL, EPAL, DARKTXT, SEL
+    th, t = n, THEMES[n]
+    BG, FRAME, e, PANEL, TEXT, DIM, ACCENT, INK, LITE = t[1:10]
+    PAL = [(c, mix(c, (255, 255, 255), 0.35), mix(c, (0, 0, 0), 0.3)) for c in t[10]]
+    EPAL = (e, mix(e, (0, 0, 0), 0.3), e)  # dark top edge: looks sunken
+    DARKTXT = t[11]
+    SEL = INK if sum(ACCENT) > 450 else LITE  # text on a picked menu item
+set_theme(0)
 drawn = [-1] * 16
 rows = [[r * 4 + c for c in range(4)] for r in range(4)]
 cols = [[r * 4 + c for r in range(4)] for c in range(4)]
@@ -182,10 +233,8 @@ def fit(s, w):
     for z in ("large", "medium"):
         if tw(s, z) <= w: return z
     return "small"
-def ctext(cx, y, s, c, z, sh=None):
-    x = cx - tw(s, z) // 2
-    if sh: draw_string(x + 1, y + 1, s, sh, z)
-    draw_string(x, y, s, c, z)
+def ctext(cx, y, s, c, z):
+    draw_string(cx - tw(s, z) // 2, y, s, c, z)
 def tile(i, v):
     x, y = BX + GAP + (i % 4) * (TS + GAP), BY + GAP + (i // 4) * (TS + GAP)
     n = 0
@@ -201,23 +250,33 @@ def tile(i, v):
     for j in range(TS):
         k = corner(j, TS)
         col = hi if j < 2 else (lo if j >= TS - 3 else c)
-        for xx in range(x + k, x + TS - k): set_pixel(xx, y + j, col)
+        for xx in range(TS):  # round corners: frame colour outside them
+            set_pixel(x + xx, y + j, col if k <= xx < TS - k else FRAME)
     if v:
         s = str(v)
         z = fit(s, TS - 5)
         tx = x + (TS - tw(s, z)) // 2
         ty = y + (TS - FM[z][2]) // 2 - FM[z][1] - 1
         draw_string(tx + 1, ty + 1, s, lo, z)
-        draw_string(tx, ty, s, INK if n in DARKTXT else TEXT, z)
+        draw_string(tx, ty, s, INK if n in DARKTXT else LITE, z)
 def show_grid(g):
     for i in range(16):
         if drawn[i] != g[i]:
             tile(i, g[i])
             drawn[i] = g[i]
-    show_screen()
-def scene():
-    rect(0, 0, W, H, BG)
-    rbox(BX, BY, 4 * TS + 5 * GAP, 4 * TS + 5 * GAP, FRAME)
+def scene():  # background and board frame; each pixel drawn once, the tiles and panel go on top
+    s = 4 * TS + 5 * GAP
+    rect(0, 0, PX - 4, BY + 2, BG)
+    rect(0, BY + s - 2, PX - 4, H - BY - s + 2, BG)
+    rect(0, BY, BX, s, BG)
+    rect(BX + s, BY, PX - 4 - BX - s, s, BG)
+    for j in range(s):
+        k, y = corner(j, s), BY + j
+        if j % (TS + GAP) < GAP:  # a gap between rows of tiles: frame all the way across
+            for i in range(BX + k, BX + s - k): set_pixel(i, y, FRAME)
+        else:
+            for c in range(5):
+                for i in range(BX + c * (TS + GAP), BX + c * (TS + GAP) + GAP): set_pixel(i, y, FRAME)
     for i in range(16): drawn[i] = -1
 def clear_panel(y):
     rect(PX - 4, y, W - PX + 4, H - y, BG)
@@ -231,10 +290,27 @@ def stat(k, label, val):
     ctext(x + w // 2, 37, label, DIM, "small")
     s = str(val)
     ctext(x + w // 2, 53, s, TEXT, "medium" if tw(s, "medium") < w - 6 else "small")
-def msg(a, b, c=TEXT):
-    rbox(PX, 94, PW, 40, PANEL)
-    ctext(PX + PW // 2, 98, a, c, "small")
-    ctext(PX + PW // 2, 115, b, DIM, "small")
+ROW = BY + 4 * TS + 5 * GAP - 4 * 26 + 4  # top of the 4 rows of buttons/boxes
+def label(y, h):  # hollow box the shape of a button: shows info, can't be picked
+    rect(PX - 4, y, W - PX + 4, h, BG)
+    c = mix(DIM, BG, 0.5)
+    for j in range(h):
+        k = corner(j, h)
+        if j == 0 or j == h - 1:
+            for i in range(PX + k, PX + PW - k): set_pixel(i, y + j, c)
+        else:
+            set_pixel(PX + k, y + j, c)
+            set_pixel(PX + PW - k - 1, y + j, c)
+def status(s, c, r=0):  # one line of info in a box on row r
+    y = ROW + r * 26
+    label(y, 22)
+    ctext(PX + PW // 2, y + (22 - FM["small"][2]) // 2 - FM["small"][1], s, c, "small")
+def msg(a, b, c):  # two lines of info filling rows 1 to 3, down to the board's bottom
+    y = ROW + 26
+    label(y, 74)
+    y += (74 - FM["small"][2]) // 2 - FM["small"][1]
+    ctext(PX + PW // 2, y - 9, a, c, "small")
+    ctext(PX + PW // 2, y + 9, b, DIM, "small")
 def press(ok):
     while getkey(): sleep(0.02)
     k = 0
@@ -242,8 +318,9 @@ def press(ok):
     return k
 def item(y, s, on):
     rbox(PX, y, PW, 22, ACCENT if on else PANEL)
-    ctext(PX + PW // 2, y + 4, s, INK if on else TEXT, "medium")
-def menu(items, y0, sel):
+    ctext(PX + PW // 2, y + 4, s, SEL if on else TEXT, "medium")
+def menu(items, sel):
+    y0 = ROW + (4 - len(items)) * 26  # last item ends level with the board
     for i in range(len(items)): item(y0 + i * 26, items[i], i == sel)
     while True:
         show_screen()
@@ -281,20 +358,41 @@ def stuck(g):
         if i % 4 < 3 and g[i] == g[i + 1]: return False
         if i < 12 and g[i] == g[i + 4]: return False
     return True
-def play(fours, best):
-    g = [0] * 16
-    spawn(g, fours)
-    spawn(g, fours)
-    score, won = 0, False
+WIN = ("You made 2048!", "Keep going for more")
+def hud(score, best, s, c):
     clear_panel(0)
     title()
-    stat(0, "SCORE", 0)
+    stat(0, "SCORE", score)
     stat(1, "BEST", best)
-    ctext(PX + PW // 2, 77, "New tiles: " + ("2 and 4" if fours else "2 only"), DIM, "small")
+    status(s, c)
+def pause(g, score, best):
+    status("PAUSED", ACCENT)
+    clear_panel(ROW + 26)
+    sel = 0
+    while True:
+        sel = menu(("RESUME", "THEME: " + THEMES[th][0], "MAIN MENU"), sel)
+        if sel != 1: return sel == 2
+        set_theme((th + 1) % len(THEMES))
+        scene()
+        hud(score, best, "PAUSED", ACCENT)
+        show_grid(g)
+def play(fours, best):
+    g, score, won = [0] * 16, 0, False
+    spawn(g, fours)
+    spawn(g, fours)
+    info = "New tiles: " + ("2 and 4" if fours else "2 only")
+    hud(0, best, info, DIM)
     show_grid(g)
+    show_screen()
     while True:
         k = press(tuple(DIRS) + BACK)
-        if k in BACK: return score, None
+        if k in BACK:
+            if pause(g, score, best): return score, None
+            status(info, DIM)
+            clear_panel(ROW + 26)
+            if won: msg(WIN[0], WIN[1], ACCENT)
+            show_screen()
+            continue
         gain = slide(g, DIRS[k])
         if gain < 0: continue
         spawn(g, fours)
@@ -307,11 +405,11 @@ def play(fours, best):
                 stat(1, "BEST", best)
         if not won and max(g) >= 2048:
             won = True
-            msg("You made 2048!", "Keep going for more", ACCENT)
+            msg(WIN[0], WIN[1], ACCENT)
         if stuck(g):
-            msg("No moves left!", "Final score " + str(score), ACCENT)
-            clear_panel(138)
-            return score, menu(("PLAY AGAIN", "MAIN MENU"), 140, 0) == 0
+            clear_panel(ROW + 26)
+            status("No moves left!", ACCENT, 1)
+            return score, menu(("PLAY AGAIN", "MAIN MENU"), 0) == 0
         show_screen()
 DEMO = [2, 4, 8, 16, 256, 128, 64, 32, 512, 1024, 2048, 4096, 0, 0, 2, 0]
 def controls():
@@ -323,13 +421,17 @@ def controls():
     press(OK + BACK)
 def main():
     scene()
-    best, sel = 0, 0
+    best, sel, shown = 0, 0, th
     while True:
+        if shown != th:  # theme changed in the pause menu
+            scene()
+            shown = th
         show_grid(DEMO)
         clear_panel(0)
         title()
-        ctext(PX + PW // 2, 30, "Best score  " + str(best), DIM, "small")
-        sel = menu(("2 TILES ONLY", "2 AND 4 TILES", "CONTROLS", "QUIT"), 66, max(0, sel))
+        stat(0, "BEST", best)
+        stat(1, "THEME", THEMES[th][0])
+        sel = menu(("2 TILES ONLY", "2 AND 4 TILES", "CONTROLS", "QUIT"), max(0, sel))
         if sel in (-1, 3): break
         if sel == 2:
             controls()
@@ -339,7 +441,7 @@ def main():
             s, again = play(sel == 1, best)
             best = max(best, s)
     rect(0, 0, W, H, BG)
-    ctext(W // 2, 86, "Thanks for playing!", TEXT, "medium", INK)
+    ctext(W // 2, (H - FM["medium"][2]) // 2 - FM["medium"][1], "Thanks for playing!", TEXT, "medium")
     show_screen()
     sleep(1.5)
 main()

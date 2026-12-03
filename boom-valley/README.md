@@ -2,7 +2,17 @@
 
 A turn-based artillery duel for the **Casio fx-CG100** graphing calculator, with a PC version too.
 
+## How to play
+
 Two tanks face each other across random hills. Aim, set your power, read the wind, and fire. Explosions dig craters, so tanks can fall in and take extra damage. You can drive your tank to dodge, and the CPU drives too.
+
+Each tank starts with 100 health, and the game ends when one of them reaches 0. The wind (shown at the top) pushes your shells and sometimes changes between shots. Each turn you can drive up to 20 steps, and each tank has 3 heavy shells per game.
+
+## Menus
+
+The main menu lets you play against the CPU on **EASY**, **NORMAL** or **HARD**: the harder the level, the closer the CPU's shots land. It also keeps a count of your wins and losses for the session.
+
+Press `DEL` (calculator) or `Esc` (PC) during a game to go back to the menu. When a game ends, pick **PLAY AGAIN**, **MAIN MENU** or **QUIT**.
 
 ## Files
 
@@ -13,11 +23,7 @@ Two tanks face each other across random hills. Aim, set your power, read the win
 | `boom2.py` | fx-CG100 calculator | Two-player version (see below). |
 | `boom2_pc.py` | PC | Two-player version for PC. |
 
-## Playing on the calculator
-
-1. Connect the fx-CG100 to your computer with USB and pick the USB flash mode on the calculator.
-2. Copy `boom.py` onto it.
-3. Open the **Python** app, pick `boom.py` and run it.
+## Calculator controls
 
 | Key | Action |
 |---|---|
@@ -29,13 +35,7 @@ Two tanks face each other across random hills. Aim, set your power, read the win
 | `OK` or `EXE` | Fire |
 | `DEL` | Back to menu (in a menu: quit) |
 
-## Playing on PC
-
-```
-python3 boom_pc.py
-```
-
-On Linux, if you get an error about `tkinter` or `libtk`, install Tk (for example `sudo pacman -S tk` on Arch, `sudo apt install python3-tk` on Debian/Ubuntu).
+## PC controls
 
 | Key | Action |
 |---|---|
@@ -55,6 +55,4 @@ Menus: `W`/`S` or the arrow keys to move, `Space` or `Enter` to pick.
 
 Copy `boom2.py` to the calculator the same way as `boom.py`, or run `python3 boom2_pc.py` on PC.
 
-## Making changes
-
-`boom_pc.py` is the calculator game with a small section at the top that copies the calculator's drawing and key functions into a `tkinter` window. Everything below the comment line containing `game (same as calculator)` matches `boom.py`, except that the PC version shows different key names on screen. Apply game changes to **both** files. The same goes for `boom2_pc.py` and `boom2.py`.
+See the [main README](../README.md) for how to copy a game to the calculator, run it on PC and change the code.

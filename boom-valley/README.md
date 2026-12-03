@@ -10,18 +10,24 @@ Each tank starts with 100 health, and the game ends when one of them reaches 0. 
 
 ## Menus
 
-The main menu lets you play against the CPU on **EASY**, **NORMAL** or **HARD**: the harder the level, the closer the CPU's shots land. It also keeps a count of your wins and losses for the session.
+The main menu shows how many games you have won and lost against the CPU this session, or after a two-player game, how many games each player has won. Pick **THEME** to switch the colour theme: NIGHT, PAPER, CANDY or MONO. The theme stays the same until you quit. **CONTROLS** shows the keys.
 
-Press `DEL` (calculator) or `Esc` (PC) during a game to go back to the menu. When a game ends, pick **PLAY AGAIN**, **MAIN MENU** or **QUIT**.
+After **PLAY**, pick **1 PLAYER** or **2 PLAYERS**. For 1 player, then pick how good the CPU is: **EASY**, **NORMAL** or **HARD**. The harder the level, the closer the CPU's shots land.
+
+Press `DEL` (calculator) or `Esc` (PC) during your turn to open the **pause menu**, which shows each tank's health:
+
+- **RESUME**: carry on playing.
+- **THEME**: switch to the next colour theme.
+- **MAIN MENU**: stop this game and go back to the menu.
+
+When a game ends, pick **PLAY AGAIN** or **MAIN MENU**.
 
 ## Files
 
 | File | For | Notes |
 |---|---|---|
-| `boom.py` | fx-CG100 calculator | Uses only the built-in `casioplot`, `math`, `random`. Kept under 300 lines for the calculator. |
+| `boom.py` | fx-CG100 calculator | Uses only the built-in `casioplot`, `math`, `random`. Under 300 lines for the calculator. |
 | `boom_pc.py` | PC (Windows / Mac / Linux) | Needs only Python 3 with `tkinter`. |
-| `boom2.py` | fx-CG100 calculator | Two-player version (see below). |
-| `boom2_pc.py` | PC | Two-player version for PC. |
 
 ## Calculator controls
 
@@ -33,7 +39,7 @@ Press `DEL` (calculator) or `Esc` (PC) during a game to go back to the menu. Whe
 | `\|<` `>\|` | Drive left / right (20 fuel per turn) |
 | `1` | Heavy shell on/off (3 per game) |
 | `OK` or `EXE` | Fire |
-| `DEL` | Back to menu (in a menu: quit) |
+| `DEL` | Pause menu (in the main menu: quit) |
 
 ## PC controls
 
@@ -45,14 +51,12 @@ Press `DEL` (calculator) or `Esc` (PC) during a game to go back to the menu. Whe
 | `Q` `E` | Drive left / right |
 | `1` | Heavy shell on/off |
 | `Space` | Fire |
-| `Esc` or `Backspace` | Back to menu (in a menu: quit) |
+| `Esc` or `Backspace` | Pause menu (in the main menu: quit) |
 
 Menus: `W`/`S` or the arrow keys to move, `Space` or `Enter` to pick.
 
-## Two-player version
+## Two players
 
-`boom2.py` (calculator) and `boom2_pc.py` (PC) replace the CPU with a second person. The two players share one calculator or keyboard and take turns: **P1** is the blue tank on the left and **P2** is the red tank on the right. The controls are the same as above, and the screen says whose turn it is before each shot. The players take turns going first, and the menu keeps a score of wins for each.
-
-Copy `boom2.py` to the calculator the same way as `boom.py`, or run `python3 boom2_pc.py` on PC.
+In a **2 PLAYERS** game, a second person takes the CPU's place. The two players share one calculator or keyboard and take turns: **P1** is the blue tank on the left and **P2** is the red tank on the right. The controls are the same as above, and the screen says whose turn it is before each shot. The players take turns going first.
 
 See the [main README](../README.md) for how to copy a game to the calculator, run it on PC and change the code.

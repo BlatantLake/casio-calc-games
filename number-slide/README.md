@@ -12,15 +12,18 @@ The board is a 4×4 grid of numbered tiles. Each move slides every tile as far a
 
 ## Menus
 
-The main menu shows your best score for the session and the current colour theme. Before each game you pick which new tiles appear:
+The main menu shows your best score for the session and the score of your last game. Pick **THEME** to switch the colour theme: NIGHT, PAPER, FOREST, CANDY or MONO. The theme stays the same until you quit. **CONTROLS** shows the keys.
 
-- **2 TILES ONLY**: every new tile is a 2.
-- **2 AND 4 TILES**: most new tiles are 2s, and 1 in 10 is a 4.
+After **PLAY**, pick which new tiles appear:
+
+- **2 ONLY**: every new tile is a 2.
+- **2 AND 4**: most new tiles are 2s, and 1 in 10 is a 4.
+- **BACK**: go back to the main menu.
 
 Press `DEL` (calculator) or `Esc` (PC) during a game to open the **pause menu**:
 
 - **RESUME**: carry on playing.
-- **THEME**: switch to the next colour theme: NIGHT, PAPER, FOREST, CANDY or MONO. The theme stays the same until you quit.
+- **THEME**: switch to the next colour theme.
 - **MAIN MENU**: stop this game and go back to the menu.
 
 When the game ends, pick **PLAY AGAIN** or **MAIN MENU**.

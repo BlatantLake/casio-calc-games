@@ -6,7 +6,7 @@ def sleep(s):  # the calculator has no time module, so count instead
 def _ink(x, y): return sum(get_pixel(x, y)) < 600
 FM = {}  # font -> (digit width, ink top, ink height, letter width), measured once
 for z in ("small", "medium", "large"):
-    m = []
+    m, top, bot = [], 0, 31
     for s in ("8888888888", "Block PACK 24"):
         clear_screen()
         draw_string(0, 0, s, (0, 0, 0), z)
@@ -14,20 +14,17 @@ for z in ("small", "medium", "large"):
         while x and not any(_ink(x, y) for y in range(32)): x -= 1
         m.append((x + 1) / len(s))
         if len(m) == 1:
-            top, bot = 0, 31
             while top < 31 and not any(_ink(i, top) for i in range(x + 1)): top += 1
             while bot > top and not any(_ink(i, bot) for i in range(x + 1)): bot -= 1
     FM[z] = (m[0], top, bot - top + 1, m[1])
-def tw(s, z):
-    f = FM[z]
-    return int(len(s) * (f[0] if s.isdigit() else f[3]))
-HELP = ("ARROWS  move the piece", "|< >|  other piece", "OK/EXE  place it",
-        "Fill a row or column", "to clear it. Clear lots", "at once for more points",
-        "DEL  pause / quit")
+def tw(s, z): return int(len(s) * FM[z][0 if s.isdigit() else 3])
+KEYS = (("ARROWS", "move piece"), ("4 6 8 2", "move piece"), ("|< >|", "other piece"),
+        ("OK EXE", "place it"), ("DEL", "pause / quit"))  # controls screen: keys, what they do
+TIPS = ("Fill a row or column", "to clear it for points!")
 # ===================== game (same as PC) =====================
 W, H = 384, 192
 CS, N, BX, BY = 19, 9, 8, 10  # cell size, cells per side, board corner
-PX, PW = 188, 188
+PX, PW, BOT = 188, 188, BY + N * CS + 1  # panel left and width, bottom of the board
 # theme: name, BG, FRAME, EMPTY, PANEL, TEXT, DIM, ACCENT, BAD, 7 block colours
 THEMES = (
     ("NIGHT", (22, 26, 44), (46, 54, 90), (32, 38, 64), (38, 44, 74), (236, 240, 252), (140, 150, 195),
@@ -82,10 +79,7 @@ def rbox(x, y, w, h, c):
     for j in range(h):
         k = corner(j, h)
         for i in range(x + k, x + w - k): set_pixel(i, y + j, c)
-def fit(s, w):
-    for z in ("large", "medium"):
-        if tw(s, z) <= w: return z
-    return "small"
+def fit(s, w): return "large" if tw(s, "large") <= w else "medium" if tw(s, "medium") <= w else "small"
 def ctext(cx, y, s, c, z): draw_string(cx - tw(s, z) // 2, y, s, c, z)
 # board cell looks: 0 empty, 1-7 block, 20+b ghost, 40 won't fit, 60+b lit (to be cleared), 80 flash
 def cell(i, s):
@@ -114,26 +108,21 @@ def scene():  # background and board lines; each pixel drawn once, the cells and
         for i in range(0, s, 1 if j % CS == 0 else CS): set_pixel(BX + i, BY + j, FRAME)
     for i in range(N * N): drawn[i] = -1
 def clear_panel(y): rect(PX - 4, y, W - PX + 4, H - y, BG)
-def title(): ctext(PX + PW // 2, 6, "BLOCK PACK", TEXT, fit("BLOCK PACK", PW))
 def stat(k, label, val):
-    w = (PW - 6) // 2
+    w, s = (PW - 6) // 2, str(val)
     x = PX + k * (w + 6)
     rbox(x, 34, w, ROW - 38, PANEL)  # ends 4 pixels above row 0, like the gaps between rows
     ctext(x + w // 2, 38, label, DIM, "small")
-    s = str(val)
     ctext(x + w // 2, 56, s, TEXT, "medium" if tw(s, "medium") < w - 6 else "small")
-ROW = BY + N * CS + 1 - 4 * 26 + 4  # top of the 4 rows of buttons/boxes
+ROW = BOT - 4 * 26 + 4  # top of the 4 rows of buttons/boxes
 SY, SW, SH = ROW, 58, 48  # the 3 piece slots fill rows 0 and 1
 def label(y, h):  # hollow box the shape of a button: shows info, can't be picked
     rect(PX - 4, y, W - PX + 4, h, BG)
     c = mix(DIM, BG, 0.5)
     for j in range(h):
         k = corner(j, h)
-        if j == 0 or j == h - 1:
-            for i in range(PX + k, PX + PW - k): set_pixel(i, y + j, c)
-        else:
-            set_pixel(PX + k, y + j, c)
-            set_pixel(PX + PW - k - 1, y + j, c)
+        r = range(PX + k, PX + PW - k) if j in (0, h - 1) else (PX + k, PX + PW - k - 1)
+        for i in r: set_pixel(i, y + j, c)
 def status(s, c, r=3):  # one line of info in a box on row r
     y = ROW + r * 26
     label(y, 22)
@@ -197,7 +186,7 @@ def view(g, p, r, c):  # board with the piece on it at row r, column c
     return v
 def hud(a, b, la="SCORE", lb="BEST"):
     clear_panel(0)
-    title()
+    ctext(PX + PW // 2, 6, "BLOCK PACK", TEXT, fit("BLOCK PACK", PW))
     stat(0, la, a)
     stat(1, lb, b)
 def pause(g, score, best):
@@ -265,11 +254,24 @@ def play(best):
                 status("%d line%s cleared" % (lines, "" if lines == 1 else "s"), TEXT, 1)
                 return score, menu(("PLAY AGAIN", "MAIN MENU"), 0) == 0
 DEMO = [int(x) for x in "110000022100033022004033000044450000000555066700000066770110000722220030000000333"]
-def controls():
+def controls():  # each key as keycaps with what it does beside it, then tips
     clear_panel(34)
-    rbox(PX, 34, PW, BY + N * CS + 1 - 34, PANEL)
-    for i in range(len(HELP)):
-        ctext(PX + PW // 2, 40 + i * 20, HELP[i], ACCENT if i in (0, 1, 2, 6) else TEXT, "small")
+    rbox(PX, 34, PW, BOT - 34, PANEL)
+    c, m = mix(PANEL, TEXT, 0.15), (14 - FM["small"][2]) // 2 - FM["small"][1]
+    kw = max(sum(tw(k, "small") + 11 for k in s.split()) for s, a in KEYS)
+    y = 34 + (BOT - 34 - 20 * len(KEYS) - 14 * len(TIPS) - 3) // 2
+    for s, a in KEYS:
+        x = PX + 8
+        for k in s.split():
+            w = tw(k, "small") + 8
+            rbox(x, y, w, 16, mix(c, (0, 0, 0), 0.4))  # darker bottom edge
+            rbox(x, y, w, 14, c)
+            draw_string(x + 4, y + m, k, ACCENT, "small")
+            x += w + 3
+        draw_string(PX + 14 + kw, y + m, a, TEXT, "small")
+        y += 20
+    rect(PX + 12, y, PW - 24, 1, mix(DIM, PANEL, 0.5))
+    for i in range(len(TIPS)): ctext(PX + PW // 2, y + 5 + 14 * i, TIPS[i], DIM, "small")
     show_screen()
     press(OK + BACK)
 def main():

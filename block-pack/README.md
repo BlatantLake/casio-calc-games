@@ -19,7 +19,7 @@ The game ends when none of your pieces fit anywhere on the board, and shows how 
 
 ## Menus
 
-The main menu shows your best score for the session and the score of your last game. Pick **THEME** to switch the colour theme: NIGHT, PAPER, CANDY or MONO. The theme stays the same until you quit.
+The main menu shows your best score for the session and the score of your last game. Pick **THEME** to switch the colour theme: NIGHT, PAPER, CANDY or MONO. The theme stays the same until you quit. **CONTROLS** shows the keys.
 
 Press `DEL` (calculator) or `Esc` (PC) during a game to open the **pause menu**:
 

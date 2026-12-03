@@ -18,7 +18,7 @@ Each game's folder has its own README that covers its files, controls and how to
 2. Copy the game's calculator file (for example `pack.py`) onto it.
 3. Open the **Python** app, pick the file and run it.
 
-Some games spend about a second measuring the calculator's fonts when they start, so the text sits in the middle of its boxes.
+Each game spends about a second measuring the calculator's fonts when it starts, so the text sits in the middle of its boxes.
 
 ## Playing on PC
 

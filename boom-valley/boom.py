@@ -80,7 +80,8 @@ def draw(level):  # 0: just the tanks, 1: also sky and ground, 2: also the top b
     if level:
         clear_screen()
         for r, c in ((9, ORANGE), (7, YELLOW)): disc(sun[0], 46, r, c)
-        for x, g in enumerate(ground):
+        for x in range(W):
+            g = ground[x]
             for y in range(g, min(H, g + 9)): set_pixel(x, y, SOIL[y - g])
             for y in range(g + 9 + (-x - g) % 3, H, 3): set_pixel(x, y, DIRT2)
     for t in (0, 1):
@@ -109,8 +110,7 @@ def move(t, d):
     tx[t], ty[t] = nx, foot(nx)
     return True
 def bar(s, c, wait=0):  # message line in the top bar
-    rect(0, 13, W, TOP - 15, BG)
-    ctext(W // 2, 13, s.strip(), c, "small")
+    rect(0, 13, W, TOP - 15, BG); ctext(W // 2, 13, s.strip(), c, "small")
     show_screen(); sleep(wait)
 def shoot(t, ang, p, show):  # fly a shell: where it stops, and what it hit (g, t, o: off screen)
     ca, sa, acc = cos(ang * pi / 180), sin(ang * pi / 180), wind[0] * WK
@@ -219,8 +219,7 @@ def play(skill, turn):  # skill: CPU spread; turn: who goes first; returns True 
                 s, k = "P%d  " % (t + 1) * two[0] + "ANG %d  POW %d  MOVE %d  " % (aim[t], pw[t], fuel), 0
                 bar(s + ("HEAVY!" if big else "heavy x%d" % heavy[t]), COL[t])
                 while not (k and (held == 0 or held > 10 and k in STEP)):  # new press, or held
-                    sleep(0.03)
-                    k = getkey()
+                    sleep(0.03); k = getkey()
                     held, last = held + 1 if k == last else 0, k
             shots = max(0, shots - (tx[0] != px))
         else:
@@ -252,8 +251,8 @@ def play(skill, turn):  # skill: CPU spread; turn: who goes first; returns True 
             for i in range(max(0, cx - r), min(W, cx + r + 1)):
                 e, g = sqrt(r * r - (i - cx) ** 2), ground[i]
                 ground[i] = int(min(H - 1, g + max(0, cy + e - max(g, cy - e))))
-            for t, o in enumerate(ty):  # blast damage, and fall damage as the tank settles
-                e = sqrt((tx[t] - x) ** 2 + (o - 4 - y) ** 2)
+            for t in (0, 1):  # blast damage, and fall damage as the tank settles
+                o, e = ty[t], sqrt((tx[t] - x) ** 2 + (ty[t] - 4 - y) ** 2)
                 ty[t] = foot(tx[t])
                 dealt[t] = max(0, ty[t] - o - 8) // 2 + (e < R and int(k * (1 - e / R)) + 5)
                 hp[t] -= dealt[t]

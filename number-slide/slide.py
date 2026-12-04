@@ -64,7 +64,7 @@ set_theme(0)
 drawn = [-1] * 16
 rows = [[r * 4 + c for c in range(4)] for r in range(4)]
 cols = [[r * 4 + c for r in range(4)] for c in range(4)]
-LINES = (rows, [list(reversed(x)) for x in rows], cols, [list(reversed(x)) for x in cols])
+LINES = (rows, [[x[3 - i] for i in range(4)] for x in rows], cols, [[x[3 - i] for i in range(4)] for x in cols])
 DIRS = {23: 0, 71: 0, 25: 1, 73: 1, 14: 2, 62: 2, 34: 3, 82: 3}
 BACK = (64, 22)  # DEL and back keys
 OK = (95, 24)    # EXE and OK

@@ -1,6 +1,13 @@
 # CHESS (fx-CG100) arrows: move cursor  |< >|: next piece  OK/EXE: pick / move  DEL: pause (in menu: quit)
 from casioplot import *
 from random import randint
+try: all  # the calculator's Python leaves out some builtins; fill them in if missing
+except NameError: all = lambda it: not [x for x in it if not x]
+try: sorted
+except NameError:
+    def sorted(it, key=None): l = list(it); l.sort(key=key); return l
+try: set
+except NameError: set = lambda it: {x: 1 for x in it}  # a dict works for the in, len and loop uses here
 def sleep(s):  # the calculator has no time module, so count instead
     for i in range(int(s * 15000)): pass
 def _ink(x, y): return sum(get_pixel(x, y)) < 600
@@ -167,11 +174,9 @@ held = [0, 0]  # last key pressed, how many times it has repeated
 def press(ok, rep=()):  # wait for a new key press; a key in rep repeats while it's held
     t = (6 if held[1] == 0 else 1) if held[0] in rep else 0  # first repeat waits longer
     while t and getkey() == held[0]:
-        t -= 1
-        sleep(0.05)
+        t -= 1; sleep(0.05)
     if held[0] in rep and not t:
-        held[1] += 1
-        return held[0]
+        held[1] += 1; return held[0]
     while getkey(): sleep(0.02)
     held[0], held[1] = 0, 0
     while held[0] not in ok: held[0] = getkey()
@@ -183,16 +188,13 @@ def menu(items, sel):
     y0 = ROW + (4 - len(items)) * 26  # last item ends level with the board
     for i in range(len(items)): item(y0 + i * 26, items[i], i == sel)
     while True:
-        show_screen()
-        k = press((14, 34, 62, 82) + OK + BACK)
-        if k in OK: return sel
-        if k in BACK: return -1
+        show_screen(); k = press((14, 34, 62, 82) + OK + BACK)
+        if k in OK + BACK: return sel if k in OK else -1
         item(y0 + sel * 26, items[sel], 0)
         sel = (sel + (1 if k in (34, 82) else -1)) % len(items)
         item(y0 + sel * 26, items[sel], 1)
 def hud(a, b, la, lb, title="CHESS"):
-    clear_panel(0)
-    ctext(PX + PW // 2, 6, title, TEXT, "large")
+    clear_panel(0); ctext(PX + PW // 2, 6, title, TEXT, "large")
     for k in (0, 1): stat(k, (la, lb)[k], (a, b)[k])
 def taken(b, s, y):  # small pictures of the pieces side s has lost
     rbox(PX, y, PW, 22, mix(DARK, PANEL, 0.4))
@@ -274,8 +276,7 @@ def controls():  # each key as keycaps with what it does beside it, then tips
         y += 20
     rect(PX + 12, y, PW - 24, 1, mix(DIM, PANEL, 0.5))
     for i in range(len(TIPS)): ctext(PX + PW // 2, y + 5 + 14 * i, TIPS[i], DIM, "small")
-    show_screen()
-    press(OK + BACK)
+    show_screen(); press(OK + BACK)
 def main():
     set_theme(0)
     score, sel, two, lvl = [0, 0, 0], 0, 0, 1  # against the CPU: won, lost, drawn
@@ -294,6 +295,5 @@ def main():
                 if r is not None and not two: score[(1, 2, 0)[r + 1]] += 1
     rect(0, 0, W, H, BG)
     ctext(W // 2, (H - FM["medium"][2]) // 2 - FM["medium"][1], "Thanks for playing!", TEXT, "medium")
-    show_screen()
-    sleep(1.5)
+    show_screen(); sleep(1.5)
 main()

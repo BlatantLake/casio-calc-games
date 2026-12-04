@@ -1,6 +1,13 @@
 # BLOCK PACK (fx-CG100) arrows: move  |< >|: other piece  OK/EXE: place  DEL: pause (in menu: quit)
 from casioplot import *
 from random import randint
+try: all  # the calculator's Python leaves out some builtins; fill them in if missing
+except NameError: all = lambda it: not [x for x in it if not x]
+try: sorted
+except NameError:
+    def sorted(it, key=None): l = list(it); l.sort(key=key); return l
+try: set
+except NameError: set = lambda it: {x: 1 for x in it}  # a dict works for the in, len and loop uses here
 def sleep(s):  # the calculator has no time module, so count instead
     for i in range(int(s * 15000)): pass
 def _ink(x, y): return sum(get_pixel(x, y)) < 600
@@ -50,8 +57,7 @@ drawn = [-1] * (N * N)
 MOVES = {23: (0, -1), 71: (0, -1), 25: (0, 1), 73: (0, 1),
          14: (-1, 0), 62: (-1, 0), 34: (1, 0), 82: (1, 0)}
 SWAP = {13: -1, 15: 1}  # |< and >|
-BACK = (64, 22)  # DEL and back keys
-OK = (95, 24)    # EXE and OK
+BACK, OK = (64, 22), (95, 24)  # DEL and back keys, EXE and OK
 # piece shapes: each base shape with all its turns and mirror images
 BASE = (((0, 0),), ((0, 0), (0, 1)), ((0, 0), (0, 1), (0, 2)), ((0, 0), (0, 1), (0, 2), (0, 3)),
         ((0, 0), (0, 1), (0, 2), (0, 3), (0, 4)), ((0, 0), (0, 1), (1, 0), (1, 1)),
@@ -147,10 +153,8 @@ def menu(items, sel):
     y0 = ROW + (4 - len(items)) * 26  # last item ends level with the board
     for i in range(len(items)): item(y0 + i * 26, items[i], i == sel)
     while True:
-        show_screen()
-        k = press((14, 34, 62, 82) + OK + BACK)
-        if k in OK: return sel
-        if k in BACK: return -1
+        show_screen(); k = press((14, 34, 62, 82) + OK + BACK)
+        if k in OK + BACK: return sel if k in OK else -1
         item(y0 + sel * 26, items[sel], 0)
         sel = (sel + (1 if k in (34, 82) else -1)) % len(items)
         item(y0 + sel * 26, items[sel], 1)
@@ -187,8 +191,7 @@ def view(g, p, r, c):  # board with the piece on it at row r, column c
 def hud(a, b, la="SCORE", lb="BEST"):
     clear_panel(0)
     ctext(PX + PW // 2, 6, "BLOCK PACK", TEXT, fit("BLOCK PACK", PW))
-    stat(0, la, a)
-    stat(1, lb, b)
+    stat(0, la, a); stat(1, lb, b)
 def pause(g, score, best):
     clear_panel(ROW)
     status("PAUSED", ACCENT, 0)
@@ -231,8 +234,7 @@ def play(best):
                 combo, miss, lines = combo + 1, 0, lines + n
                 gain += 10 * n * (n + 1) // 2 * combo
                 show_board([80 if i in gone else g[i] for i in range(N * N)])
-                show_screen()
-                sleep(0.15)
+                show_screen(); sleep(0.15)
                 for i in gone: g[i] = 0
                 if not any(g): gain += 300
             else:
@@ -272,8 +274,7 @@ def controls():  # each key as keycaps with what it does beside it, then tips
         y += 20
     rect(PX + 12, y, PW - 24, 1, mix(DIM, PANEL, 0.5))
     for i in range(len(TIPS)): ctext(PX + PW // 2, y + 5 + 14 * i, TIPS[i], DIM, "small")
-    show_screen()
-    press(OK + BACK)
+    show_screen(); press(OK + BACK)
 def main():
     scene()
     best, last, sel = 0, 0, 0
@@ -293,6 +294,5 @@ def main():
                 best = max(best, last)
     rect(0, 0, W, H, BG)
     ctext(W // 2, (H - FM["medium"][2]) // 2 - FM["medium"][1], "Thanks for playing!", TEXT, "medium")
-    show_screen()
-    sleep(1.5)
+    show_screen(); sleep(1.5)
 main()

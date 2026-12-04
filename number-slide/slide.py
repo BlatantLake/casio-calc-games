@@ -147,9 +147,8 @@ def msg(a, b, c):  # two lines of info filling rows 1 to 3, down to the board's 
     y += (74 - FM["small"][2]) // 2 - FM["small"][1]
     ctext(PX + PW // 2, y - 9, a, c, "small")
     ctext(PX + PW // 2, y + 9, b, DIM, "small")
-def press(ok):
-    while getkey(): sleep(0.02)
-    k = 0
+def press(ok, k=0, n=0):
+    while n < 4: n = 0 if getkey() else n + 1; sleep(0.02)  # up 4 reads in a row: keys bounce
     while k not in ok: k = getkey()
     return k
 def item(y, s, on):

@@ -172,13 +172,13 @@ def status(s, c, r=3):  # one line of info on row r, in a hollow box the shape o
     ctext(PX + PW // 2, y + (22 - FM["small"][2]) // 2 - FM["small"][1], s, c, "small")
 held = [0, 0]  # last key pressed, how many times it has repeated
 def press(ok, rep=()):  # wait for a new key press; a key in rep repeats while it's held
-    t = (6 if held[1] == 0 else 1) if held[0] in rep else 0  # first repeat waits longer
+    t = (10 if held[1] == 0 else 2) if held[0] in rep else 0  # first repeat waits longer
     while t and getkey() == held[0]:
         t -= 1; sleep(0.05)
     if held[0] in rep and not t:
         held[1] += 1; return held[0]
-    while getkey(): sleep(0.02)
-    held[0], held[1] = 0, 0
+    held[0], held[1], n = 0, 0, 0
+    while n < 4: n = 0 if getkey() else n + 1; sleep(0.02)  # up 4 reads in a row: keys bounce
     while held[0] not in ok: held[0] = getkey()
     return held[0]
 def item(y, s, on):

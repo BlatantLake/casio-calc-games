@@ -148,8 +148,8 @@ def status(s, c, r):  # one line of info on row r, in a hollow box the shape of 
         for i in range(PX + k, PX + PW - k) if j in (0, 21) else (PX + k, PX + PW - k - 1):
             set_pixel(i, y + j, d)
     ctext(PX + PW // 2, y + (22 - FM["small"][2]) // 2 - FM["small"][1], s, c, "small")
-def press(ok, k=0):  # wait for a new press of one of the ok keys
-    while getkey(): sleep(0.02)
+def press(ok, k=0, n=0):  # wait for a new press of one of the ok keys
+    while n < 4: n = 0 if getkey() else n + 1; sleep(0.02)  # up 4 reads in a row: keys bounce
     while k not in ok: k = getkey()
     return k
 def item(y, s, on):

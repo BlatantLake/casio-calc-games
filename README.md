@@ -9,6 +9,7 @@ Games written in Python for the **Casio fx-CG100** graphing calculator. Most als
 | [Block Pack](block-pack/) | A block placing puzzle: fit pieces on a 9×9 board and fill rows and columns to clear them. |
 | [Boom Valley](boom-valley/) | A turn-based artillery duel, against the CPU or with two players.|
 | [Chess](chess/) | Chess with all the rules, against the CPU (3 levels) or with two players. |
+| [Minesweeper](minesweeper/) | Find the mines: open every safe cell on a 9×9, 12×12 or 16×16 board. |
 | [Number Slide](number-slide/) | A sliding number puzzle: join matching tiles on a 4×4 grid to reach 2048. |
 
 Each game's folder has its own README that covers its files, controls and how to play.

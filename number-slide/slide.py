@@ -18,7 +18,7 @@ for z in ("small", "medium", "large"):
             while bot > top and not any(_ink(i, bot) for i in range(x + 1)): bot -= 1
     FM[z] = (m[0], top, bot - top + 1, m[1])
 def tw(s, z): return int(len(s) * FM[z][0 if s.isdigit() else 3])
-KEYS = (("ARROWS", "slide tiles"), ("4 6 8 2", "slide tiles"), ("OK EXE", "choose"),
+KEYS = (("< > ^ v", "slide tiles"), ("4 6 8 2", "slide tiles"), ("OK EXE", "choose"),
         ("DEL", "pause / quit"))  # controls screen: keys, what they do
 TIPS = ("Equal tiles join: 2+2 is 4", "Each join adds its value", "to your score. Make 2048!")
 # ===================== game (same as PC) =====================
@@ -249,25 +249,24 @@ def play(fours, best):
         show_screen()
 DEMO = [2, 4, 8, 16, 256, 128, 64, 32, 512, 1024, 2048, 4096, 0, 0, 2, 0]
 def controls():  # each key as keycaps with what it does beside it, then tips
-    clear_panel(34)
-    rbox(PX, 34, PW, BOT - 34, PANEL)
-    c, m = mix(PANEL, TEXT, 0.15), (14 - FM["small"][2]) // 2 - FM["small"][1]
-    kw = max(sum(tw(k, "small") + 11 for k in s.split()) for s, a in KEYS)
+    clear_panel(34); f, z = FM["small"], "small"
+    def sw(s):  # ink (left, width) of s: drawn where the panel will cover it, then measured
+        rect(PX, 34, PW, 20, (255, 255, 255)); draw_string(PX + 2, 34, s, (0, 0, 0), z)
+        c = [x for x in range(PX, min(W, PX + tw(s, z) + 30)) if any(_ink(x, 34 + y) for y in range(f[1], f[1] + f[2]))]
+        return (c[0] - PX - 2, c[-1] - c[0] + 1) if c else (0, 0)
+    if "K" not in FM: FM["K"] = [([(k, sw(k)) for k in s.split()], a, sw(a)) for s, a in KEYS], [(t, sw(t)) for t in TIPS]; clear_panel(34)
+    K, T = FM["K"]; kw = max(sum(w + 11 for k, (l, w) in r) for r, a, b in K)  # a cap is ink + 8 wide, then a gap of 3
+    x = x0 = PX + (PW - kw - 6 - max(b[1] for r, a, b in K)) // 2  # centre the whole block
+    rbox(PX, 34, PW, BOT - 34, PANEL); c, m = mix(PANEL, TEXT, 0.15), (14 - f[2]) // 2 - f[1]
     y = 34 + (BOT - 34 - 20 * len(KEYS) - 14 * len(TIPS) - 3) // 2
-    for s, a in KEYS:
-        x = PX + 8
-        for k in s.split():
-            w = tw(k, "small") + 8
-            rbox(x, y, w, 16, mix(c, (0, 0, 0), 0.4))  # darker bottom edge
-            rbox(x, y, w, 14, c)
-            draw_string(x + 4, y + m, k, ACCENT, "small")
-            x += w + 3
-        draw_string(PX + 14 + kw, y + m, a, TEXT, "small")
-        y += 20
+    for r, a, (l, w) in K:
+        for k, (kl, kw2) in r:
+            rbox(x, y, kw2 + 8, 16, mix(c, (0, 0, 0), 0.4)); rbox(x, y, kw2 + 8, 14, c)  # darker bottom edge
+            draw_string(x + 4 - kl, y + m, k, ACCENT, z); x += kw2 + 11
+        draw_string(x0 + kw + 6 - l, y + m, a, TEXT, z); x, y = x0, y + 20
     rect(PX + 12, y, PW - 24, 1, mix(DIM, PANEL, 0.5))
-    for i in range(len(TIPS)): ctext(PX + PW // 2, y + 5 + 14 * i, TIPS[i], DIM, "small")
-    show_screen()
-    press(OK + BACK)
+    for i in range(len(T)): draw_string(PX + (PW - T[i][1][1]) // 2 - T[i][1][0], y + 5 + 14 * i, T[i][0], DIM, z)
+    show_screen(); press(OK + BACK)
 def main():
     scene()
     best, last, sel, fours = 0, 0, 0, 0
